@@ -16,11 +16,17 @@ import {
 type SubmissionState =
   | { readonly status: "idle" }
   | { readonly status: "submitting" }
+  | { readonly status: "error"; readonly message: string }
   | {
       readonly status: "submitted";
       readonly submittedName: string;
       readonly contactChannel: string;
     };
+
+interface ContactApiErrorResponse {
+  readonly error?: string;
+  readonly fieldErrors?: ContactFormErrors;
+}
 
 const INITIAL_VALUES: ContactFormValues = {
   name: "",
@@ -31,6 +37,7 @@ const INITIAL_VALUES: ContactFormValues = {
 
 export function Contact() {
   const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES);
+  const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [submission, setSubmission] = useState<SubmissionState>({
     status: "idle",
@@ -48,9 +55,12 @@ export function Contact() {
           return next;
         });
       }
+      if (submission.status === "error") {
+        setSubmission({ status: "idle" });
+      }
     };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validateContactForm(values);
 
@@ -62,17 +72,51 @@ export function Contact() {
     setErrors({});
     setSubmission({ status: "submitting" });
 
-    // shortcut: envío simulado en cliente; conectar a Server Action o POST /api/contact hacia stacksf64@gmail.com.
     const submittedName = values.name.trim();
     const contactChannel = values.contactChannel.trim();
-    window.setTimeout(() => {
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: submittedName,
+          contactChannel,
+          company: values.company.trim(),
+          projectBrief: values.projectBrief.trim(),
+          website,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = (await response
+          .json()
+          .catch(() => ({}))) as ContactApiErrorResponse;
+        if (data.fieldErrors) {
+          setErrors(data.fieldErrors);
+        }
+        setSubmission({
+          status: "error",
+          message:
+            data.error ||
+            `No pudimos procesar tu solicitud. Escríbenos a ${siteConfig.email}.`,
+        });
+        return;
+      }
+
       setSubmission({
         status: "submitted",
         submittedName,
         contactChannel,
       });
       setValues(INITIAL_VALUES);
-    }, 550);
+      setWebsite("");
+    } catch {
+      setSubmission({
+        status: "error",
+        message: `Error de red al enviar la solicitud. Escríbenos directamente a ${siteConfig.email}.`,
+      });
+    }
   };
 
   const isSubmitting = submission.status === "submitting";
@@ -134,221 +178,248 @@ export function Contact() {
           <Reveal delayMs={90} className="lg:col-span-7">
             <SpotlightCard>
               <div className="border border-line bg-surface p-6 shadow-[0_1px_3px_rgba(17,19,24,0.05)] sm:p-10">
-              {submission.status === "submitted" ? (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="animate-hero-enter border border-line bg-canvas p-6 sm:p-8"
-                >
-                  <span className="inline-flex h-9 w-9 items-center justify-center bg-copper text-ink">
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-5 font-display text-xl font-semibold tracking-tight text-ink">
-                    {contactContent.form.successTitle}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                    Gracias,{" "}
-                    <span className="font-medium text-ink">
-                      {submission.submittedName}
-                    </span>
-                    . {contactContent.form.successMessage}
-                  </p>
-                  <p className="mt-3 font-mono text-xs font-medium text-teal-text">
-                    Medio registrado: {submission.contactChannel}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSubmission({ status: "idle" })}
-                    className="mt-6 inline-flex h-10 items-center justify-center rounded-sm border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                {submission.status === "submitted" ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="animate-hero-enter border border-line bg-canvas p-6 sm:p-8"
                   >
-                    {contactContent.form.resetLabel}
-                  </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleSubmit}
-                  noValidate
-                  suppressHydrationWarning
-                  className="space-y-5"
-                >
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="contact-name"
-                        className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
-                      >
-                        {contactContent.form.nameLabel}
-                      </label>
-                      <input
-                        id="contact-name"
-                        name="name"
-                        type="text"
-                        autoComplete="name"
-                        required
-                        suppressHydrationWarning
-                        value={values.name}
-                        onChange={handleChange("name")}
-                        disabled={isSubmitting}
-                        placeholder={contactContent.form.namePlaceholder}
-                        aria-invalid={Boolean(errors.name)}
-                        aria-describedby={
-                          errors.name ? "contact-name-error" : undefined
-                        }
-                        className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
-                          errors.name
-                            ? "border-copper"
-                            : "border-line hover:border-line-strong"
-                        }`}
-                      />
-                      {errors.name && (
-                        <p
-                          id="contact-name-error"
-                          role="alert"
-                          className="mt-1.5 text-xs font-medium text-copper-text"
-                        >
-                          {errors.name}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="contact-company"
-                        className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
-                      >
-                        {contactContent.form.companyLabel}
-                      </label>
-                      <input
-                        id="contact-company"
-                        name="company"
-                        type="text"
-                        autoComplete="organization"
-                        required
-                        suppressHydrationWarning
-                        value={values.company}
-                        onChange={handleChange("company")}
-                        disabled={isSubmitting}
-                        placeholder={contactContent.form.companyPlaceholder}
-                        aria-invalid={Boolean(errors.company)}
-                        aria-describedby={
-                          errors.company ? "contact-company-error" : undefined
-                        }
-                        className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
-                          errors.company
-                            ? "border-copper"
-                            : "border-line hover:border-line-strong"
-                        }`}
-                      />
-                      {errors.company && (
-                        <p
-                          id="contact-company-error"
-                          role="alert"
-                          className="mt-1.5 text-xs font-medium text-copper-text"
-                        >
-                          {errors.company}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-channel"
-                      className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
-                    >
-                      {contactContent.form.contactLabel}
-                    </label>
-                    <input
-                      id="contact-channel"
-                      name="contactChannel"
-                      type="text"
-                      autoComplete="email"
-                      required
-                      suppressHydrationWarning
-                      value={values.contactChannel}
-                      onChange={handleChange("contactChannel")}
-                      disabled={isSubmitting}
-                      placeholder={contactContent.form.contactPlaceholder}
-                      aria-invalid={Boolean(errors.contactChannel)}
-                      aria-describedby={
-                        errors.contactChannel
-                          ? "contact-channel-error"
-                          : undefined
-                      }
-                      className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
-                        errors.contactChannel
-                          ? "border-copper"
-                          : "border-line hover:border-line-strong"
-                      }`}
-                    />
-                    {errors.contactChannel && (
-                      <p
-                        id="contact-channel-error"
-                        role="alert"
-                        className="mt-1.5 text-xs font-medium text-copper-text"
-                      >
-                        {errors.contactChannel}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-brief"
-                      className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
-                    >
-                      {contactContent.form.briefLabel}
-                    </label>
-                    <textarea
-                      id="contact-brief"
-                      name="projectBrief"
-                      rows={4}
-                      required
-                      suppressHydrationWarning
-                      value={values.projectBrief}
-                      onChange={handleChange("projectBrief")}
-                      disabled={isSubmitting}
-                      placeholder={contactContent.form.briefPlaceholder}
-                      aria-invalid={Boolean(errors.projectBrief)}
-                      aria-describedby={
-                        errors.projectBrief ? "contact-brief-error" : undefined
-                      }
-                      className={`mt-2 block w-full resize-y rounded-sm border bg-canvas p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
-                        errors.projectBrief
-                          ? "border-copper"
-                          : "border-line hover:border-line-strong"
-                      }`}
-                    />
-                    {errors.projectBrief && (
-                      <p
-                        id="contact-brief-error"
-                        role="alert"
-                        className="mt-1.5 text-xs font-medium text-copper-text"
-                      >
-                        {errors.projectBrief}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-copper px-6 text-sm font-semibold text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.3)] transition-[background-color,transform] duration-150 ease-out hover:bg-copper-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:w-auto"
-                    >
-                      <span>
-                        {isSubmitting
-                          ? contactContent.form.submittingLabel
-                          : contactContent.form.submitLabel}
+                    <span className="inline-flex h-9 w-9 items-center justify-center bg-copper text-ink">
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-xl font-semibold tracking-tight text-ink">
+                      {contactContent.form.successTitle}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      Gracias,{" "}
+                      <span className="font-medium text-ink">
+                        {submission.submittedName}
                       </span>
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transform-none"
-                        aria-hidden="true"
-                      />
+                      . {contactContent.form.successMessage}
+                    </p>
+                    <p className="mt-3 font-mono text-xs font-medium text-teal-text">
+                      Medio registrado: {submission.contactChannel}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSubmission({ status: "idle" })}
+                      className="mt-6 inline-flex h-10 items-center justify-center rounded-sm border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    >
+                      {contactContent.form.resetLabel}
                     </button>
                   </div>
-                </form>
-              )}
+                ) : (
+                  <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    suppressHydrationWarning
+                    className="space-y-5"
+                  >
+                    {/* Campo honeypot oculto para bloquear bots sin fricción al usuario */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
+                    >
+                      <label htmlFor="contact-website">Sitio web</label>
+                      <input
+                        id="contact-website"
+                        name="website"
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        suppressHydrationWarning
+                        value={website}
+                        onChange={(event) => setWebsite(event.target.value)}
+                      />
+                    </div>
+
+                    {submission.status === "error" && (
+                      <div
+                        role="alert"
+                        className="border border-copper bg-copper/10 px-4 py-3 text-sm text-ink"
+                      >
+                        {submission.message}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="contact-name"
+                          className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
+                        >
+                          {contactContent.form.nameLabel}
+                        </label>
+                        <input
+                          id="contact-name"
+                          name="name"
+                          type="text"
+                          autoComplete="name"
+                          required
+                          suppressHydrationWarning
+                          value={values.name}
+                          onChange={handleChange("name")}
+                          disabled={isSubmitting}
+                          placeholder={contactContent.form.namePlaceholder}
+                          aria-invalid={Boolean(errors.name)}
+                          aria-describedby={
+                            errors.name ? "contact-name-error" : undefined
+                          }
+                          className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
+                            errors.name
+                              ? "border-copper"
+                              : "border-line hover:border-line-strong"
+                          }`}
+                        />
+                        {errors.name && (
+                          <p
+                            id="contact-name-error"
+                            role="alert"
+                            className="mt-1.5 text-xs font-medium text-copper-text"
+                          >
+                            {errors.name}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="contact-company"
+                          className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
+                        >
+                          {contactContent.form.companyLabel}
+                        </label>
+                        <input
+                          id="contact-company"
+                          name="company"
+                          type="text"
+                          autoComplete="organization"
+                          required
+                          suppressHydrationWarning
+                          value={values.company}
+                          onChange={handleChange("company")}
+                          disabled={isSubmitting}
+                          placeholder={contactContent.form.companyPlaceholder}
+                          aria-invalid={Boolean(errors.company)}
+                          aria-describedby={
+                            errors.company ? "contact-company-error" : undefined
+                          }
+                          className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
+                            errors.company
+                              ? "border-copper"
+                              : "border-line hover:border-line-strong"
+                          }`}
+                        />
+                        {errors.company && (
+                          <p
+                            id="contact-company-error"
+                            role="alert"
+                            className="mt-1.5 text-xs font-medium text-copper-text"
+                          >
+                            {errors.company}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="contact-channel"
+                        className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
+                      >
+                        {contactContent.form.contactLabel}
+                      </label>
+                      <input
+                        id="contact-channel"
+                        name="contactChannel"
+                        type="text"
+                        autoComplete="email"
+                        required
+                        suppressHydrationWarning
+                        value={values.contactChannel}
+                        onChange={handleChange("contactChannel")}
+                        disabled={isSubmitting}
+                        placeholder={contactContent.form.contactPlaceholder}
+                        aria-invalid={Boolean(errors.contactChannel)}
+                        aria-describedby={
+                          errors.contactChannel
+                            ? "contact-channel-error"
+                            : undefined
+                        }
+                        className={`mt-2 block h-11 w-full rounded-sm border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
+                          errors.contactChannel
+                            ? "border-copper"
+                            : "border-line hover:border-line-strong"
+                        }`}
+                      />
+                      {errors.contactChannel && (
+                        <p
+                          id="contact-channel-error"
+                          role="alert"
+                          className="mt-1.5 text-xs font-medium text-copper-text"
+                        >
+                          {errors.contactChannel}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="contact-brief"
+                        className="block font-mono text-[0.6875rem] font-medium tracking-[0.12em] text-ink-muted uppercase"
+                      >
+                        {contactContent.form.briefLabel}
+                      </label>
+                      <textarea
+                        id="contact-brief"
+                        name="projectBrief"
+                        rows={4}
+                        required
+                        suppressHydrationWarning
+                        value={values.projectBrief}
+                        onChange={handleChange("projectBrief")}
+                        disabled={isSubmitting}
+                        placeholder={contactContent.form.briefPlaceholder}
+                        aria-invalid={Boolean(errors.projectBrief)}
+                        aria-describedby={
+                          errors.projectBrief ? "contact-brief-error" : undefined
+                        }
+                        className={`mt-2 block w-full resize-y rounded-sm border bg-canvas p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-60 ${
+                          errors.projectBrief
+                            ? "border-copper"
+                            : "border-line hover:border-line-strong"
+                        }`}
+                      />
+                      {errors.projectBrief && (
+                        <p
+                          id="contact-brief-error"
+                          role="alert"
+                          className="mt-1.5 text-xs font-medium text-copper-text"
+                        >
+                          {errors.projectBrief}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-sm bg-copper px-6 text-sm font-semibold text-ink shadow-[inset_0_1px_0_0_rgba(255,255,255,0.3)] transition-[background-color,transform] duration-150 ease-out hover:bg-copper-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:w-auto"
+                      >
+                        <span>
+                          {isSubmitting
+                            ? contactContent.form.submittingLabel
+                            : contactContent.form.submitLabel}
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform duration-150 ease-out group-hover:translate-x-1 motion-reduce:transform-none"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </SpotlightCard>
           </Reveal>
