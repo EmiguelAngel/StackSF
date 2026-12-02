@@ -2,50 +2,41 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   escapeHtml,
-  isValidContactChannel,
-  parseContactChannel,
+  isValidEmail,
+  isValidWhatsapp,
+  normalizeWhatsappDigits,
   validateContactForm,
   type ContactFormValues,
 } from "./contactValidation.ts";
 
 describe("contactValidation", () => {
-  it("accepts valid email addresses and WhatsApp numbers", () => {
-    assert.equal(isValidContactChannel("cto@empresa.com"), true);
-    assert.equal(isValidContactChannel("+57 300 123 4567"), true);
-    assert.equal(isValidContactChannel("3001234567"), true);
+  it("validates email addresses accurately", () => {
+    assert.equal(isValidEmail("cto@empresa.com"), true);
+    assert.equal(isValidEmail("correo-invalido"), false);
+    assert.equal(isValidEmail(""), false);
   });
 
-  it("classifies email vs WhatsApp channels accurately", () => {
-    assert.deepEqual(parseContactChannel("cto@empresa.com"), {
-      kind: "email",
-      value: "cto@empresa.com",
-    });
-    assert.deepEqual(parseContactChannel("+57 323 474 9624"), {
-      kind: "whatsapp",
-      value: "+57 323 474 9624",
-      digits: "573234749624",
-    });
-    assert.equal(parseContactChannel("invalid"), null);
+  it("normalizes Colombian 10-digit mobile numbers and preserves international codes", () => {
+    assert.equal(normalizeWhatsappDigits("323 474 9624"), "573234749624");
+    assert.equal(normalizeWhatsappDigits("+57 300 123 4567"), "573001234567");
+    assert.equal(normalizeWhatsappDigits("+52 55 1234 5678"), "525512345678");
+    assert.equal(isValidWhatsapp("12345"), false);
+    assert.equal(isValidWhatsapp("abc+12345678"), false);
   });
 
-  it("rejects malformed emails or too-short phone numbers", () => {
-    assert.equal(isValidContactChannel(""), false);
-    assert.equal(isValidContactChannel("correo-invalido"), false);
-    assert.equal(isValidContactChannel("12345"), false);
-    assert.equal(isValidContactChannel("abc+12345678"), false);
-  });
-
-  it("returns field errors when required values are missing or too short", () => {
+  it("returns field errors when required values are missing or invalid", () => {
     const invalid: ContactFormValues = {
       name: "A",
-      contactChannel: "no-valido",
+      email: "no-valido",
+      whatsapp: "123",
       company: "",
       projectBrief: "Necesito una app",
     };
 
     const errors = validateContactForm(invalid);
     assert.ok(errors.name);
-    assert.ok(errors.contactChannel);
+    assert.ok(errors.email);
+    assert.ok(errors.whatsapp);
     assert.ok(errors.company);
     assert.ok(errors.projectBrief);
   });
@@ -53,7 +44,8 @@ describe("contactValidation", () => {
   it("rejects overly long project briefs", () => {
     const oversized: ContactFormValues = {
       name: "Camila Herrera",
-      contactChannel: "camila@logistica.co",
+      email: "camila@logistica.co",
+      whatsapp: "+57 300 123 4567",
       company: "Logística Andina",
       projectBrief: "x".repeat(3001),
     };
@@ -62,10 +54,11 @@ describe("contactValidation", () => {
     assert.ok(errors.projectBrief);
   });
 
-  it("returns no errors for a complete B2B inquiry", () => {
+  it("returns no errors for a complete B2B inquiry with email and WhatsApp", () => {
     const valid: ContactFormValues = {
       name: "Camila Herrera",
-      contactChannel: "camila@logistica.co",
+      email: "camila@logistica.co",
+      whatsapp: "300 123 4567",
       company: "Logística Andina",
       projectBrief:
         "Necesitamos reemplazar hojas de cálculo por un portal interno integrado con nuestro ERP.",

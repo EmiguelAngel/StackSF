@@ -336,8 +336,10 @@ export const contactContent = {
   form: {
     nameLabel: "Nombre completo",
     namePlaceholder: "Ej. Camila Herrera",
-    contactLabel: "Correo electrónico o WhatsApp",
-    contactPlaceholder: "camila@empresa.com o +57 300 000 0000",
+    emailLabel: "Correo electrónico",
+    emailPlaceholder: "camila@empresa.com",
+    whatsappLabel: "WhatsApp",
+    whatsappPlaceholder: "+57 300 000 0000",
     companyLabel: "Empresa",
     companyPlaceholder: "Ej. Grupo Comercial del Pacífico",
     briefLabel: "¿Qué necesitas construir?",
@@ -347,7 +349,7 @@ export const contactContent = {
     submittingLabel: "Enviando solicitud...",
     successTitle: "Recibimos tu solicitud de diagnóstico.",
     successMessage:
-      "Revisaremos el contexto y te escribiremos en menos de 24 horas hábiles al medio de contacto que indicaste.",
+      "Revisaremos el contexto y te escribiremos en menos de 24 horas hábiles por correo o WhatsApp.",
     resetLabel: "Enviar otra consulta",
   },
 } as const;
