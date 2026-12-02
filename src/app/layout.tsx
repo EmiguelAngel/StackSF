@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { CookieBanner } from "@/components/CookieBanner";
 import { siteConfig } from "@/data/content";
 import "./globals.css";
 
@@ -59,6 +60,7 @@ export default function RootLayout({
           Saltar al contenido principal
         </a>
         {children}
+        <CookieBanner />
       </body>
     </html>
   );

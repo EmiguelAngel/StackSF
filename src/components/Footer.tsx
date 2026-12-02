@@ -1,6 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { caseStudiesContent, footerContent, siteConfig } from "@/data/content";
+import { CookieSettingsButton } from "@/components/CookieBanner";
+import {
+  caseStudiesContent,
+  cookieContent,
+  footerContent,
+  siteConfig,
+} from "@/data/content";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -88,12 +95,23 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-subtle sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {currentYear} {siteConfig.brandName}. Todos los derechos
             reservados.
           </p>
-          <p className="font-mono">Software a la medida · Ingeniería B2B</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              href="/cookies"
+              className="transition-colors duration-150 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              {cookieContent.policyLabel}
+            </Link>
+            <CookieSettingsButton className="cursor-pointer transition-colors duration-150 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface" />
+            <span className="font-mono text-ink-subtle">
+              Software a la medida · Ingeniería B2B
+            </span>
+          </div>
         </div>
       </div>
     </footer>

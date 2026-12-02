@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/contactValidation.test.ts"
+    "test": "node --test src/lib/contactValidation.test.ts src/lib/cookieConsent.test.ts"
   },
   "dependencies": {
     "lucide-react": "latest",

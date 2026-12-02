@@ -367,3 +367,57 @@ export const footerContent = {
     { label: "Contacto", href: "#contacto" },
   ] satisfies readonly NavItem[],
 } as const;
+
+export interface CookieInventoryItem {
+  readonly name: string;
+  readonly provider: string;
+  readonly category: string;
+  readonly purpose: string;
+  readonly duration: string;
+}
+
+export const cookieContent = {
+  eyebrow: "Cookies",
+  title: "Respetamos tu privacidad.",
+  description:
+    "Usamos una cookie técnica esencial para recordar tu preferencia y, solo si lo aceptas, habilitaremos cookies de analítica opcional para mejorar el sitio.",
+  acceptLabel: "Aceptar todas",
+  essentialLabel: "Solo esenciales",
+  policyLabel: "Política de cookies",
+  settingsLabel: "Configurar cookies",
+  closeLabel: "Cerrar aviso de cookies",
+  statusLabel: {
+    all: "Preferencia actual: Todas aceptadas",
+    essential: "Preferencia actual: Solo esenciales",
+  },
+  policyPage: {
+    eyebrow: "Transparencia técnica",
+    title: "Política de Cookies",
+    updatedAt: "Última actualización: diciembre de 2026",
+    intro:
+      "En StackSF explicamos con claridad qué cookies utiliza este sitio, para qué sirven y cómo puedes cambiar o eliminar tu preferencia en cualquier momento.",
+    backLabel: "Volver al inicio",
+    whatAreTitle: "Qué son las cookies",
+    whatAreBody:
+      "Las cookies son pequeños archivos de texto que el navegador almacena al visitar un sitio web. Sirven para recordar configuraciones técnicas básicas y, cuando el usuario lo autoriza, medir el rendimiento de las páginas.",
+    inventoryTitle: "Cookies activas en este sitio",
+    inventoryNote:
+      "Hoy no cargamos rastreadores publicitarios ni cookies de terceros. Si en el futuro activamos herramientas de analítica opcional, únicamente se cargarán cuando selecciones «Aceptar todas».",
+    inventory: [
+      {
+        name: "stacksf_cookie_consent",
+        provider: "StackSF (propia)",
+        category: "Esencial / Técnica",
+        purpose:
+          "Guarda tu elección de consentimiento (essential o all) para no volver a mostrarte el aviso en cada visita.",
+        duration: "180 días",
+      },
+    ] satisfies readonly CookieInventoryItem[],
+    manageTitle: "Cómo gestionar o revocar tu decisión",
+    manageBody:
+      "Puedes actualizar tu preferencia en cualquier momento desde el siguiente botón o desde el enlace «Configurar cookies» en el pie de página. También puedes bloquear o borrar cookies directamente desde la configuración de tu navegador (Chrome, Firefox, Safari o Edge).",
+    contactTitle: "Consultas sobre privacidad",
+    contactBody:
+      "Si tienes dudas sobre el uso de cookies o el tratamiento de datos en el formulario de contacto, escríbenos directamente a",
+  },
+} as const;
